@@ -1,5 +1,16 @@
 # M3 workspace delta capture for Eclipse m2e (EPL-2.0)
 
+## Bounded owner packet serialization
+
+The `M3WorkspaceDelta.Snapshot` constructor refuses more than 65,536 changes
+before copying their metadata. Its `toExchangeBytes()` output rejects an
+oversized intermediate string before UTF-8 serialization and retains the exact
+8 MiB byte limit. The matching Maven 4 reader uses bounded cursor decoding.
+The wire schema and owner-provided change order are unchanged; packet
+validation remains advisory evidence and never authorizes Maven goal reuse.
+
+
+
 This is an **additive**, opt-in m2e adapter. It captures Eclipse's original
 `IResourceDelta` and publishes an immutable, lexicographically ordered snapshot
 into `IMavenProjectFacade`'s **transient session properties** under

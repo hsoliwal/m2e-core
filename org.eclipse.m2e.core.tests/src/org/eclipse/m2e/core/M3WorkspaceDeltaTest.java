@@ -19,6 +19,8 @@ import java.io.IOException;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.lang.reflect.Proxy;
 import java.util.Arrays;
@@ -274,6 +276,40 @@ public class M3WorkspaceDeltaTest {
       Files.deleteIfExists(actual);
       Files.deleteIfExists(root);
     }
+  }
+
+
+  @Test
+  public void boundedSnapshotsAndPacketBytesRefuseExcessBeforeGrowing() {
+    M3WorkspaceDelta.Change one = new M3WorkspaceDelta.Change("src/A.java", M3WorkspaceDelta.Kind.ADDED);
+    try {
+      new M3WorkspaceDelta.Snapshot("fixture", IncrementalProjectBuilder.AUTO_BUILD, true,
+          Collections.nCopies(M3WorkspaceDelta.MAX_CHANGES + 1, one));
+      fail("oversized source-owned delta accepted");
+    } catch(IllegalArgumentException expected) {
+      // The budget is checked before cloning the unbounded input collection.
+    }
+
+    List<M3WorkspaceDelta.Change> rows = new ArrayList<>();
+    String padding = "x".repeat(2_029);
+    for(int index = 0; index < 5_000; index++) {
+      rows.add(new M3WorkspaceDelta.Change(
+          "src/" + String.format("%05d", index) + padding, M3WorkspaceDelta.Kind.MODIFIED));
+    }
+    var snapshot = new M3WorkspaceDelta.Snapshot(
+        "fixture", IncrementalProjectBuilder.INCREMENTAL_BUILD, true, rows);
+    try {
+      snapshot.toExchangeBytes();
+      fail("over-budget IDE packet was serialized");
+    } catch(IllegalArgumentException expected) {
+      // The exact byte bound still applies after the intermediate text bound.
+    }
+
+    var valid = new M3WorkspaceDelta.Snapshot(
+        "fixture", IncrementalProjectBuilder.AUTO_BUILD, true, List.of(one));
+    String packet = new String(valid.toExchangeBytes(), java.nio.charset.StandardCharsets.UTF_8);
+    assertTrue(packet.contains("change\tADDED\tsrc/A.java\n"));
+    assertFalse(valid.authorizesMavenGoalSkipping());
   }
 
   private static IProject project() {
