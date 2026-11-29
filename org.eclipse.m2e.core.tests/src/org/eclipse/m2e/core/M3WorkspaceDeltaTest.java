@@ -22,6 +22,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.lang.reflect.Proxy;
 import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -294,7 +295,7 @@ public class M3WorkspaceDeltaTest {
     String padding = "x".repeat(2_029);
     for(int index = 0; index < 5_000; index++) {
       rows.add(new M3WorkspaceDelta.Change(
-          "src/" + String.format("%05d", index) + padding, M3WorkspaceDelta.Kind.MODIFIED));
+          "src/" + String.format(Locale.ROOT, "%05d", index) + padding, M3WorkspaceDelta.Kind.MODIFIED));
     }
     var snapshot = new M3WorkspaceDelta.Snapshot(
         "fixture", IncrementalProjectBuilder.INCREMENTAL_BUILD, true, rows);

@@ -1,0 +1,110 @@
+# SPDX-FileCopyrightText: 2026 Contributors to the Synexia Project
+# SPDX-License-Identifier: EPL-2.0
+name: M3 original Eclipse IDE delta Tycho acceptance
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'org.eclipse.m2e.core/src/org/eclipse/m2e/core/project/configurator/M3WorkspaceDelta.java'
+      - 'org.eclipse.m2e.core.tests/src/org/eclipse/m2e/core/M3WorkspaceDeltaTest.java'
+      - '.github/workflows/m3-ide-delta-original-tycho-20261129.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  original-eclipse-tycho:
+    name: Original m2e JUnit/PDE (${{ matrix.os }}, JDK21)
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: stCarolas/setup-maven@12eb41b233df95d49b0c11fc1b5bc8312e5d4ce0 # v5.1
+        with:
+          maven-version: 3.10.0
+      - name: Execute original Eclipse/Tycho delta tests without ignored failures
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=(-B -ntp -pl org.eclipse.m2e.core.tests -am verify
+            -Dtest=M3WorkspaceDeltaTest
+            -Dsurefire.failIfNoSpecifiedTests=false
+            -Dmaven.test.failure.ignore=false
+            -DskipTests=false
+            -Dtycho.p2.baselineMode=failCommon
+            -Dtycho.surefire.deleteWorkDir=true)
+          if [[ "$RUNNER_OS" == "Linux" ]]; then
+            xvfb-run -a mvn "${args[@]}"
+          else
+            mvn "${args[@]}"
+          fi
+      - name: Refuse missing, failing or skipped original Eclipse JUnit cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          directory = Path('org.eclipse.m2e.core.tests/target/surefire-reports')
+          expected = {
+              'unchangedMarkerAndSortedResources',
+              'removedAndDerivedFilesStayVisibleButIncomplete',
+              'coldFullAndCleanBuildsDoNotInventDeltas',
+              'ownerExchangeFormatPreservesProjectAndSortedChanges',
+              'cancellationNeverPublishesAnIncompleteCaptureAsSuccess',
+              'duplicateAndInvalidProjectPathsRefuseCompleteCoverage',
+              'participantInvalidatesStaleSnapshotBeforeFailedCapture',
+              'directoryAndProjectMutationsCannotClaimCompleteFileDelta',
+              'movedAndReplacedResourcesRequireReconciliation',
+              'cancellationIsHonoredEvenForFullAndCleanBuilds',
+              'explicitPacketExportIsIdempotentAndConflictsFailClosed',
+              'explicitPacketExportRejectsSymlinkAncestors',
+              'boundedSnapshotsAndPacketBytesRefuseExcessBeforeGrowing'
+          }
+          if not directory.is_dir():
+              raise SystemExit('MISSING_ORIGINAL_ECLIPSE_TEST_REPORT_DIRECTORY')
+          cases = []
+          for path in directory.rglob('*.xml'):
+              if not path.is_file() or path.is_symlink() or path.stat().st_size > 16 * 1024 * 1024:
+                  continue
+              try:
+                  suite = ET.parse(path).getroot()
+              except ET.ParseError:
+                  continue
+              if not suite.tag.endswith('testsuite'):
+                  continue
+              for case in suite.findall('testcase'):
+                  if case.get('classname', '').endswith('.M3WorkspaceDeltaTest'):
+                      cases.append(case)
+          names = [case.get('name', '').split('(')[0] for case in cases]
+          if len(names) != 13 or set(names) != expected:
+              raise SystemExit('M3_ECLIPSE_TEST_COVERAGE_MISSING ' + repr(names))
+          if any(case.find(kind) is not None
+                 for case in cases for kind in ('failure', 'error', 'skipped')):
+              raise SystemExit('M3_ECLIPSE_TEST_NOT_PASS')
+          print('M3_ECLIPSE_SOURCE_OWNER_TYCHO_PASS tests=13')
+          PY
+      - name: Retain original Tycho test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: m3-ide-delta-tycho-${{ matrix.os }}-jdk21
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            org.eclipse.m2e.core.tests/target/surefire-reports/**
+            org.eclipse.m2e.core.tests/target/work/data/**
