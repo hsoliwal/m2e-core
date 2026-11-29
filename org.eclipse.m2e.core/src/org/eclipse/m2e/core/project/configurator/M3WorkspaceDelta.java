@@ -43,6 +43,9 @@ import org.eclipse.core.runtime.OperationCanceledException;
 public final class M3WorkspaceDelta {
   public static final int MAX_CHANGES = 65_536;
 
+  /** Same byte admission budget as the Maven-owned M3-IDE-DELTA-V1 reader. */
+  private static final int MAX_PACKET_BYTES = 8 * 1024 * 1024;
+
   public enum Kind { ADDED, MODIFIED, DELETED }
 
   public record Change(String projectRelativePath, Kind kind) {
@@ -68,6 +71,10 @@ public final class M3WorkspaceDelta {
         throw new IllegalArgumentException("invalid project name for external exchange");
       }
       validateUnicode(projectName);
+      Objects.requireNonNull(changes, "changes");
+      if(changes.size() > MAX_CHANGES) {
+        throw new IllegalArgumentException("Eclipse delta exceeds source-owned row budget");
+      }
       changes = List.copyOf(changes);
     }
 
@@ -95,12 +102,19 @@ public final class M3WorkspaceDelta {
         if(previous != null && previous.compareTo(change.projectRelativePath()) >= 0) {
           throw new IllegalArgumentException("unorderable Eclipse source changes");
         }
+        // Every UTF-8 character requires at least one byte per UTF-16 code unit.
+        // Admit the bound before growing intermediate text for an IDE packet.
+        int rowChars = "change\t".length() + change.kind().name().length()
+            + change.projectRelativePath().length() + 2;
+        if(text.length() > MAX_PACKET_BYTES - rowChars) {
+          throw new IllegalArgumentException("external IDE exchange byte budget exceeded");
+        }
         text.append("change\t").append(change.kind()).append('\t')
             .append(change.projectRelativePath()).append('\n');
         previous = change.projectRelativePath();
       }
       byte[] bytes = text.toString().getBytes(StandardCharsets.UTF_8);
-      if(bytes.length > 8 * 1024 * 1024) {
+      if(bytes.length > MAX_PACKET_BYTES) {
         throw new IllegalArgumentException("external IDE exchange byte budget exceeded");
       }
       return bytes;
