@@ -231,9 +231,11 @@ public class M3WorkspaceDeltaTest {
     var different = new M3WorkspaceDelta.Snapshot("fixture",
         IncrementalProjectBuilder.INCREMENTAL_BUILD, false, List.of());
     try {
-      assertEquals(file, M3WorkspaceDelta.writeSnapshot(snapshot, root, Path.of("target/owner.ide")));
+      assertTrue("relative path must resolve to the same output file",
+          Files.isSameFile(file, M3WorkspaceDelta.writeSnapshot(snapshot, root, Path.of("target/owner.ide"))));
       assertArrayEquals(snapshot.toExchangeBytes(), Files.readAllBytes(file));
-      assertEquals(file, M3WorkspaceDelta.writeSnapshot(snapshot, root, file));
+      assertTrue("absolute path must resolve to the same output file",
+          Files.isSameFile(file, M3WorkspaceDelta.writeSnapshot(snapshot, root, file)));
       try {
         M3WorkspaceDelta.writeSnapshot(different, root, file);
         fail("different owner delta silently replaced a previous packet");
