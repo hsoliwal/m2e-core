@@ -11,12 +11,12 @@
 
 package org.eclipse.m2e.codeclustering.internal;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.nio.file.Path;
 import java.util.List;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 
 public class WorkspaceRootsTest {

@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2024 Pascal Treilhes
+ * Copyright (c) 2024, 2026 Pascal Treilhes
  * All rights reserved. This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
  * which accompanies this distribution, and is available at
@@ -10,12 +10,17 @@
 
 package org.eclipse.m2e.jdt.tests;
 
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.importProject;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.monitor;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.setAutoBuilding;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.setAutomaticallyUpdateConfiguration;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.waitForJobsToComplete;
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assume.assumeTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -37,23 +42,22 @@ import org.eclipse.debug.core.ILaunchConfigurationWorkingCopy;
 import org.eclipse.debug.core.ILaunchManager;
 import org.eclipse.jdt.launching.IJavaLaunchConfigurationConstants;
 import org.eclipse.m2e.core.MavenPlugin;
-import org.eclipse.m2e.core.internal.preferences.MavenConfigurationImpl;
 import org.eclipse.m2e.jdt.MavenJdtPlugin;
 import org.eclipse.m2e.jdt.internal.UnitTestSupport;
 import org.eclipse.m2e.jdt.internal.launch.MavenRuntimeClasspathProvider;
-import org.eclipse.m2e.tests.common.AbstractMavenProjectTestCase;
+import org.eclipse.m2e.tests.common.MavenProjectTest;
 import org.hamcrest.Matchers;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.junit.runners.Parameterized;
-import org.junit.runners.Parameterized.Parameter;
-import org.junit.runners.Parameterized.Parameters;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.Parameter;
+import org.junit.jupiter.params.ParameterizedClass;
+import org.junit.jupiter.params.provider.MethodSource;
 
-@SuppressWarnings("restriction")
-@RunWith(Parameterized.class)
-public class UnitTestLaunchConfigConfigurationTest extends AbstractMavenProjectTestCase {
+@ParameterizedClass
+@MethodSource("data")
+@MavenProjectTest
+public class UnitTestLaunchConfigConfigurationTest {
 
 	private static final String REPLACED_SUREFIRE_POM_STRING = "<!-- surefireArgs: replacedByArgsSets -->";
 	private static final String REPLACED_FAILSAFE_POM_STRING = "<!-- failsafeArgs: replacedByArgsSets -->";
@@ -105,7 +109,6 @@ public class UnitTestLaunchConfigConfigurationTest extends AbstractMavenProjectT
 			""";
 
 	// Define the parameters to be used in the test
-	@Parameters
 	public static Collection<Object[]> data() {
 		return List.of(
 			new Object[] { MavenRuntimeClasspathProvider.JDT_TESTNG_TEST, true },
@@ -121,19 +124,15 @@ public class UnitTestLaunchConfigConfigurationTest extends AbstractMavenProjectT
 	@Parameter(1)
 	public boolean cleanEntireParameters;
 
-	@Override
-	@Before
+	@BeforeEach
 	public void setUp() throws Exception {
-		super.setUp();
-		((MavenConfigurationImpl) MavenPlugin.getMavenConfiguration()).setAutomaticallyUpdateConfiguration(true);
+		setAutomaticallyUpdateConfiguration(true);
 		setAutoBuilding(true);
 		InstanceScope.INSTANCE.getNode(MavenJdtPlugin.PLUGIN_ID).putBoolean(MavenJdtPlugin.PREFERENCES_PLACEHOLDERS_REMOVE_SURROUNDING, cleanEntireParameters);
 	}
 	
-	@Override
-	@After
-	public void tearDown() throws Exception {
-		super.tearDown();
+	@AfterEach
+	public void tearDown() {
 		InstanceScope.INSTANCE.getNode(MavenJdtPlugin.PLUGIN_ID).remove(MavenJdtPlugin.PREFERENCES_PLACEHOLDERS_REMOVE_SURROUNDING);
 	}
 
@@ -143,7 +142,7 @@ public class UnitTestLaunchConfigConfigurationTest extends AbstractMavenProjectT
 		// Get launch type
 		ILaunchConfigurationType type = LAUNCH_MANAGER.getLaunchConfigurationType(testType);
 
-		assumeTrue(testType + " support not available", type != null);
+		assumeTrue(type != null, testType + " support not available");
 
 		File pomFile = getTestFile("argumentsAreSet/pom.xml");
 		String surefireConf = SUREFIRE_ARGS_SET;
@@ -158,14 +157,14 @@ public class UnitTestLaunchConfigConfigurationTest extends AbstractMavenProjectT
 		waitForJobsToComplete();
 
 		ILaunchConfiguration[] updatedConfigurations = LAUNCH_MANAGER.getLaunchConfigurations(type);
-		assertTrue(updatedConfigurations.length == 1);
+		assertEquals(1, updatedConfigurations.length);
 
 		mergePomAndPluginConfigIntoProject(project, pomFile, surefireConf, failsafeConf);
 		updateProject(project);
 		waitForJobsToComplete();
 
 		updatedConfigurations = LAUNCH_MANAGER.getLaunchConfigurations(type);
-		assertTrue(updatedConfigurations.length == 1);
+		assertEquals(1, updatedConfigurations.length);
 
 		ILaunchConfiguration config = updatedConfigurations[0];
 
@@ -178,7 +177,7 @@ public class UnitTestLaunchConfigConfigurationTest extends AbstractMavenProjectT
 				(Map<String, String>) null);
 
 		assertNotNull(envVars);
-		assertTrue(envVars.size() == 1);
+		assertEquals(1, envVars.size());
 		assertTrue(envVars.containsKey("surefireEnvironmentVariables1"));
 		assertEquals("surefireEnvironmentVariables1Value", envVars.get("surefireEnvironmentVariables1"));
 
@@ -192,7 +191,7 @@ public class UnitTestLaunchConfigConfigurationTest extends AbstractMavenProjectT
 		assertThat(argLine, Matchers.containsString("-DsurefirePropWithLF=\"has\nLF\""));
 
 		// check systemPropertyVariables with null value aren't set
-		assertTrue(!argLine.contains("-DsurefireEmptyProp="));
+		assertFalse(argLine.contains("-DsurefireEmptyProp="));
 
 	}
 
@@ -202,7 +201,7 @@ public class UnitTestLaunchConfigConfigurationTest extends AbstractMavenProjectT
 		// Get launch type
 		ILaunchConfigurationType type = LAUNCH_MANAGER.getLaunchConfigurationType(testType);
 
-		assumeTrue(testType + " support not available", type != null);
+		assumeTrue(type != null, testType + " support not available");
 
 		File pomFile = getTestFile("argumentsAreSet/pom.xml");
 		String surefireConf = null;
@@ -218,13 +217,13 @@ public class UnitTestLaunchConfigConfigurationTest extends AbstractMavenProjectT
 		waitForJobsToComplete();
 
 		ILaunchConfiguration[] updatedConfigurations = LAUNCH_MANAGER.getLaunchConfigurations(type);
-		assertTrue(updatedConfigurations.length == 1);
+		assertEquals(1, updatedConfigurations.length);
 
 		mergePomAndPluginConfigIntoProject(project, pomFile, surefireConf, failsafeConf);
 		updateProject(project);
 
 		updatedConfigurations = LAUNCH_MANAGER.getLaunchConfigurations(type);
-		assertTrue(updatedConfigurations.length == 1);
+		assertEquals(1, updatedConfigurations.length);
 
 		ILaunchConfiguration config = updatedConfigurations[0];
 
@@ -237,7 +236,7 @@ public class UnitTestLaunchConfigConfigurationTest extends AbstractMavenProjectT
 				(Map<String, String>) null);
 
 		assertNotNull(envVars);
-		assertTrue(envVars.size() == 1);
+		assertEquals(1, envVars.size());
 		assertTrue(envVars.containsKey("failsafeEnvironmentVariables1"));
 		assertEquals("failsafeEnvironmentVariables1Value", envVars.get("failsafeEnvironmentVariables1"));
 
@@ -245,7 +244,7 @@ public class UnitTestLaunchConfigConfigurationTest extends AbstractMavenProjectT
 		assertTrue(argLine.contains("-DfailsafeProp1=failsafeProp1Value"));
 
 		// check systemPropertyVariables with null value aren't set
-		assertTrue(!argLine.contains("-DfailsafeEmptyProp="));
+		assertFalse(argLine.contains("-DfailsafeEmptyProp="));
 
 		// check systemPropertyVariables with white space in values have values quoted
 		assertThat(argLine, Matchers.containsString("-DfailsafePropWithSpaces=\"failsafe Prop With Spaces\""));
@@ -261,7 +260,7 @@ public class UnitTestLaunchConfigConfigurationTest extends AbstractMavenProjectT
 		// Get launch type
 		ILaunchConfigurationType type = LAUNCH_MANAGER.getLaunchConfigurationType(testType);
 
-		assumeTrue(testType + " support not available", type != null);
+		assumeTrue(type != null, testType + " support not available");
 
 		File pomFile = getTestFile("argumentsAreSet/pom.xml");
 		String surefireConf = SUREFIRE_ARGS_SET;
@@ -276,7 +275,7 @@ public class UnitTestLaunchConfigConfigurationTest extends AbstractMavenProjectT
 		createDefaultTest(project, type, "src/test/java/test/SomeTest.java");
 
 		ILaunchConfiguration[] updatedConfigurations = LAUNCH_MANAGER.getLaunchConfigurations(type);
-		assertTrue(updatedConfigurations.length == 1);
+		assertEquals(1, updatedConfigurations.length);
 
 		ILaunchConfiguration config = updatedConfigurations[0];
 
@@ -289,7 +288,7 @@ public class UnitTestLaunchConfigConfigurationTest extends AbstractMavenProjectT
 				(Map<String, String>) null);
 
 		assertNotNull(envVars);
-		assertTrue(envVars.size() == 1);
+		assertEquals(1, envVars.size());
 		assertTrue(envVars.containsKey("surefireEnvironmentVariables1"));
 		assertEquals("surefireEnvironmentVariables1Value", envVars.get("surefireEnvironmentVariables1"));
 
@@ -310,7 +309,7 @@ public class UnitTestLaunchConfigConfigurationTest extends AbstractMavenProjectT
 		// Get launch type
 		ILaunchConfigurationType type = LAUNCH_MANAGER.getLaunchConfigurationType(testType);
 
-		assumeTrue(testType + " support not available", type != null);
+		assumeTrue(type != null, testType + " support not available");
 
 		File pomFile = getTestFile("argumentsAreSet/pom.xml");
 		String surefireConf = null;
@@ -325,7 +324,7 @@ public class UnitTestLaunchConfigConfigurationTest extends AbstractMavenProjectT
 		createDefaultTest(project, type, "src/test/java/test/SomeTestIT.java");
 
 		ILaunchConfiguration[] updatedConfigurations = LAUNCH_MANAGER.getLaunchConfigurations(type);
-		assertTrue(updatedConfigurations.length == 1);
+		assertEquals(1, updatedConfigurations.length);
 
 		ILaunchConfiguration config = updatedConfigurations[0];
 
@@ -338,7 +337,7 @@ public class UnitTestLaunchConfigConfigurationTest extends AbstractMavenProjectT
 				(Map<String, String>) null);
 
 		assertNotNull(envVars);
-		assertTrue(envVars.size() == 1);
+		assertEquals(1, envVars.size());
 		assertTrue(envVars.containsKey("failsafeEnvironmentVariables1"));
 		assertEquals("failsafeEnvironmentVariables1Value", envVars.get("failsafeEnvironmentVariables1"));
 
@@ -368,7 +367,7 @@ public class UnitTestLaunchConfigConfigurationTest extends AbstractMavenProjectT
 		// Get launch type
 		ILaunchConfigurationType type = LAUNCH_MANAGER.getLaunchConfigurationType(testType);
 
-		assumeTrue(testType + " support not available", type != null);
+		assumeTrue(type != null, testType + " support not available");
 
 		File pomFile = getTestFile("deferredVariables/pom.xml");
 
@@ -381,7 +380,7 @@ public class UnitTestLaunchConfigConfigurationTest extends AbstractMavenProjectT
 		waitForJobsToComplete();
 
 		ILaunchConfiguration[] updatedConfigurations = LAUNCH_MANAGER.getLaunchConfigurations(type);
-		assertTrue(updatedConfigurations.length == 1);
+		assertEquals(1, updatedConfigurations.length);
 
 		ILaunchConfiguration config = updatedConfigurations[0];
 		String argLine = config.getAttribute(IJavaLaunchConfigurationConstants.ATTR_VM_ARGUMENTS, "");

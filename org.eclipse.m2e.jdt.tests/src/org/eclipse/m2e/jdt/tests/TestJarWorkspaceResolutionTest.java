@@ -12,11 +12,14 @@
  *******************************************************************************/
 package org.eclipse.m2e.jdt.tests;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.importProject;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.waitForJobsToComplete;
+import static org.eclipse.m2e.tests.common.WorkspaceHelpers.findErrorMarkers;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
 import java.util.List;
@@ -30,11 +33,12 @@ import org.eclipse.jdt.core.IClasspathEntry;
 import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.m2e.jdt.IClasspathManager;
 import org.eclipse.m2e.jdt.internal.BuildPathManager;
-import org.eclipse.m2e.tests.common.AbstractMavenProjectTestCase;
-import org.junit.Test;
+import org.eclipse.m2e.tests.common.MavenProjectTest;
+import org.junit.jupiter.api.Test;
 
 @SuppressWarnings("restriction")
-public class TestJarWorkspaceResolutionTest extends AbstractMavenProjectTestCase {
+@MavenProjectTest
+public class TestJarWorkspaceResolutionTest {
 
   @Test
   public void testJarWorkspaceDependencyResolution() throws Exception {
@@ -47,12 +51,12 @@ public class TestJarWorkspaceResolutionTest extends AbstractMavenProjectTestCase
     moduleB.build(IncrementalProjectBuilder.FULL_BUILD, null);
     waitForJobsToComplete();
 
-    assertEquals("Module-A should have no errors", List.of(), findErrorMarkers(moduleA));
-    assertEquals("Module-B should have no compilation errors", List.of(), findErrorMarkers(moduleB));
+    assertEquals(List.of(), findErrorMarkers(moduleA), "Module-A should have no errors");
+    assertEquals(List.of(), findErrorMarkers(moduleB), "Module-B should have no compilation errors");
 
     // The workspace dependency on module-a's test-jar is in the Maven container
     IClasspathContainer containerB = BuildPathManager.getMaven2ClasspathContainer(JavaCore.create(moduleB));
-    assertNotNull("Maven container must exist for module-b", containerB);
+    assertNotNull(containerB, "Maven container must exist for module-b");
     IClasspathEntry[] containerEntries = containerB.getClasspathEntries();
 
     // Should have a project entry for module-a
@@ -60,12 +64,12 @@ public class TestJarWorkspaceResolutionTest extends AbstractMavenProjectTestCase
         .filter(e -> e.getEntryKind() == IClasspathEntry.CPE_PROJECT
             && e.getPath().segment(0).equals("module-a"))
         .findFirst();
-    assertTrue("Module-B should have project dependency on module-a", projectEntry.isPresent());
+    assertTrue(projectEntry.isPresent(), "Module-B should have project dependency on module-a");
 
     // The project entry must NOT have WITHOUT_TEST_CODE set — that's how test sources are exposed
     IClasspathAttribute withoutTestCode = getClasspathAttribute(projectEntry.get(),
         IClasspathManager.WITHOUT_TEST_CODE);
-    assertNull("WITHOUT_TEST_CODE must not be set on test-jar project entry", withoutTestCode);
+    assertNull(withoutTestCode, "WITHOUT_TEST_CODE must not be set on test-jar project entry");
   }
 
   @Test
@@ -79,19 +83,19 @@ public class TestJarWorkspaceResolutionTest extends AbstractMavenProjectTestCase
     moduleC.build(IncrementalProjectBuilder.FULL_BUILD, null);
     waitForJobsToComplete();
 
-    assertEquals("Module-A should have no errors", List.of(), findErrorMarkers(moduleA));
-    assertEquals("Module-C should have no compilation errors (classifier=tests)", List.of(),
-        findErrorMarkers(moduleC));
+    assertEquals(List.of(), findErrorMarkers(moduleA), "Module-A should have no errors");
+    assertEquals(List.of(),
+        findErrorMarkers(moduleC), "Module-C should have no compilation errors (classifier=tests)");
 
     IClasspathContainer containerC = BuildPathManager.getMaven2ClasspathContainer(JavaCore.create(moduleC));
-    assertNotNull("Maven container must exist for module-c", containerC);
+    assertNotNull(containerC, "Maven container must exist for module-c");
     Optional<IClasspathEntry> projectEntry = Arrays.stream(containerC.getClasspathEntries())
         .filter(e -> e.getEntryKind() == IClasspathEntry.CPE_PROJECT
             && e.getPath().segment(0).equals("module-a"))
         .findFirst();
-    assertTrue("Module-C should have project dependency on module-a (classifier=tests)", projectEntry.isPresent());
-    assertNull("WITHOUT_TEST_CODE must not be set on classifier=tests project entry",
-        getClasspathAttribute(projectEntry.get(), IClasspathManager.WITHOUT_TEST_CODE));
+    assertTrue(projectEntry.isPresent(), "Module-C should have project dependency on module-a (classifier=tests)");
+    assertNull(getClasspathAttribute(projectEntry.get(), IClasspathManager.WITHOUT_TEST_CODE),
+        "WITHOUT_TEST_CODE must not be set on classifier=tests project entry");
   }
 
   @Test
@@ -106,29 +110,29 @@ public class TestJarWorkspaceResolutionTest extends AbstractMavenProjectTestCase
     waitForJobsToComplete();
 
     IClasspathContainer containerD = BuildPathManager.getMaven2ClasspathContainer(JavaCore.create(moduleD));
-    assertNotNull("Maven container must exist for module-d", containerD);
+    assertNotNull(containerD, "Maven container must exist for module-d");
     IClasspathEntry[] containerEntries = containerD.getClasspathEntries();
 
     Optional<IClasspathEntry> projectEntry = Arrays.stream(containerEntries)
         .filter(e -> e.getEntryKind() == IClasspathEntry.CPE_PROJECT
             && e.getPath().segment(0).equals("module-a"))
         .findFirst();
-    assertTrue("Module-D should have project dependency on module-a", projectEntry.isPresent());
+    assertTrue(projectEntry.isPresent(), "Module-D should have project dependency on module-a");
 
     // Regular dependency must have WITHOUT_TEST_CODE=true so test sources stay hidden
     IClasspathAttribute withoutTestCode = getClasspathAttribute(projectEntry.get(),
         IClasspathManager.WITHOUT_TEST_CODE);
-    assertTrue("WITHOUT_TEST_CODE must be set for regular dependency",
-        withoutTestCode != null && "true".equals(withoutTestCode.getValue()));
+    assertTrue(withoutTestCode != null && "true".equals(withoutTestCode.getValue()),
+        "WITHOUT_TEST_CODE must be set for regular dependency");
 
     // Should also have no library entries for test-classes in the container
     boolean hasTestClassesEntry = Arrays.stream(containerEntries)
         .anyMatch(e -> e.getEntryKind() == IClasspathEntry.CPE_LIBRARY
             && e.getPath().toString().contains("module-a")
             && e.getPath().toString().endsWith("test-classes"));
-    assertFalse("Module-D should NOT have test-classes library entry", hasTestClassesEntry);
+    assertFalse(hasTestClassesEntry, "Module-D should NOT have test-classes library entry");
 
-    assertEquals("Module-D should have no errors", List.of(), findErrorMarkers(moduleD));
+    assertEquals(List.of(), findErrorMarkers(moduleD), "Module-D should have no errors");
   }
 
   @Test
@@ -142,29 +146,29 @@ public class TestJarWorkspaceResolutionTest extends AbstractMavenProjectTestCase
     moduleE.build(IncrementalProjectBuilder.FULL_BUILD, null);
     waitForJobsToComplete();
 
-    assertEquals("Module-A should have no errors", List.of(), findErrorMarkers(moduleA));
-    assertEquals("Module-E should have no errors (test-jar in test scope)", List.of(),
-        findErrorMarkers(moduleE));
+    assertEquals(List.of(), findErrorMarkers(moduleA), "Module-A should have no errors");
+    assertEquals(List.of(),
+        findErrorMarkers(moduleE), "Module-E should have no errors (test-jar in test scope)");
 
     IClasspathContainer containerE = BuildPathManager.getMaven2ClasspathContainer(JavaCore.create(moduleE));
-    assertNotNull("Maven container must exist for module-e", containerE);
+    assertNotNull(containerE, "Maven container must exist for module-e");
     IClasspathEntry[] containerEntries = containerE.getClasspathEntries();
 
     Optional<IClasspathEntry> projectEntry = Arrays.stream(containerEntries)
         .filter(e -> e.getEntryKind() == IClasspathEntry.CPE_PROJECT
             && e.getPath().segment(0).equals("module-a"))
         .findFirst();
-    assertTrue("Module-E should have project dependency on module-a", projectEntry.isPresent());
+    assertTrue(projectEntry.isPresent(), "Module-E should have project dependency on module-a");
 
     // Project entry should be test-only (test scope)
     IClasspathAttribute testAttr = getClasspathAttribute(projectEntry.get(), IClasspathManager.TEST_ATTRIBUTE);
-    assertTrue("Test-scope test-jar entry should have test=true attribute",
-        testAttr != null && "true".equals(testAttr.getValue()));
+    assertTrue(testAttr != null && "true".equals(testAttr.getValue()),
+        "Test-scope test-jar entry should have test=true attribute");
 
     // WITHOUT_TEST_CODE must NOT be set so test sources are accessible
     IClasspathAttribute withoutTestCode = getClasspathAttribute(projectEntry.get(),
         IClasspathManager.WITHOUT_TEST_CODE);
-    assertNull("WITHOUT_TEST_CODE must not be set on test-jar project entry", withoutTestCode);
+    assertNull(withoutTestCode, "WITHOUT_TEST_CODE must not be set on test-jar project entry");
   }
 
   @Test
@@ -177,7 +181,7 @@ public class TestJarWorkspaceResolutionTest extends AbstractMavenProjectTestCase
     waitForJobsToComplete();
 
     IClasspathContainer containerA = BuildPathManager.getMaven2ClasspathContainer(JavaCore.create(moduleA));
-    assertNotNull("Maven container must exist for module-a", containerA);
+    assertNotNull(containerA, "Maven container must exist for module-a");
 
     // junit is a test-scope dep of module-a; because module-a produces a test-jar,
     // hasTestFlagDisabled returns true and junit must NOT have test=true
@@ -185,9 +189,9 @@ public class TestJarWorkspaceResolutionTest extends AbstractMavenProjectTestCase
         .filter(e -> e.getEntryKind() == IClasspathEntry.CPE_LIBRARY
             && e.getPath().lastSegment().startsWith("junit"))
         .findFirst();
-    assertTrue("Module-A should have junit on classpath", junitEntry.isPresent());
+    assertTrue(junitEntry.isPresent(), "Module-A should have junit on classpath");
     IClasspathAttribute testAttr = getClasspathAttribute(junitEntry.get(), IClasspathManager.TEST_ATTRIBUTE);
-    assertNull("Test-scope dep of a test-jar producer must NOT have test=true (auto-detection)", testAttr);
+    assertNull(testAttr, "Test-scope dep of a test-jar producer must NOT have test=true (auto-detection)");
   }
 
   private static IClasspathAttribute getClasspathAttribute(IClasspathEntry entry, String name) {

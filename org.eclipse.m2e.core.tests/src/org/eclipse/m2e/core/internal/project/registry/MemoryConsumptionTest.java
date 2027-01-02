@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2019 Red Hat, Inc.
+ * Copyright (c) 2019, 2026 Red Hat, Inc.
  * All rights reserved. This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
  * which accompanies this distribution, and is available at
@@ -13,6 +13,8 @@
 
 package org.eclipse.m2e.core.internal.project.registry;
 
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.waitForJobsToComplete;
+
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -25,8 +27,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.ResourcesPlugin;
@@ -39,10 +41,11 @@ import org.eclipse.m2e.core.internal.IMavenConstants;
 import org.eclipse.m2e.core.internal.MavenPluginActivator;
 import org.eclipse.m2e.core.project.MavenProjectInfo;
 import org.eclipse.m2e.core.project.ProjectImportConfiguration;
-import org.eclipse.m2e.tests.common.AbstractMavenProjectTestCase;
+import org.eclipse.m2e.tests.common.MavenProjectTest;
 
 
-public class MemoryConsumptionTest extends AbstractMavenProjectTestCase {
+@MavenProjectTest
+public class MemoryConsumptionTest {
 
   @Test
   public void testImportLongBuildChain() throws Exception {
@@ -65,15 +68,15 @@ public class MemoryConsumptionTest extends AbstractMavenProjectTestCase {
           .collect(Collectors.toList());
       MavenPlugin.getProjectConfigurationManager().importProjects(toImport, new ProjectImportConfiguration(), null,
           new NullProgressMonitor());
-      waitForJobsToComplete(monitor);
+      waitForJobsToComplete();
       for(IProject p : ResourcesPlugin.getWorkspace().getRoot().getProjects()) {
         if(p.hasNature(IMavenConstants.NATURE_ID)) {
           File pomFile = p.getFile("pom.xml").getLocation().toFile();
-          Assert.assertTrue("Could not remove pom path " + pomFile + " from list of projects to be imported: " + poms, poms.remove(pomFile));
+          Assertions.assertTrue(poms.remove(pomFile), "Could not remove pom path " + pomFile + " from list of projects to be imported: " + poms);
         }
       }
-      Assert.assertEquals("Some poms were not imported as project", Collections.emptySet(), poms);
-      Assert.assertEquals(nbProjects, maxMavenProjectInstancesInContext[0]);
+      Assertions.assertEquals(Collections.emptySet(), poms, "Some poms were not imported as project");
+      Assertions.assertEquals(nbProjects, maxMavenProjectInstancesInContext[0]);
     } finally {
       MavenPluginActivator.getDefault().getMavenProjectManagerImpl().addContextProjectListener = null;
       FileUtils.deleteDirectory(tempDirectory);

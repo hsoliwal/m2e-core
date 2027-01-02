@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2020 Pascal Treilhes
+ * Copyright (c) 2020, 2026 Pascal Treilhes
  * All rights reserved. This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
  * which accompanies this distribution, and is available at
@@ -10,8 +10,11 @@
 
 package org.eclipse.m2e.jdt.tests;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.importProject;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.setAutoBuilding;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.waitForJobsToComplete;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -26,12 +29,13 @@ import org.eclipse.jdt.core.IJavaProject;
 import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.m2e.core.MavenPlugin;
 import org.eclipse.m2e.core.internal.preferences.MavenConfigurationImpl;
-import org.eclipse.m2e.tests.common.AbstractMavenProjectTestCase;
-import org.junit.Test;
+import org.eclipse.m2e.tests.common.MavenProjectTest;
+import org.junit.jupiter.api.Test;
 
 
 @SuppressWarnings("restriction")
-public class JpmsConfigurationTest extends AbstractMavenProjectTestCase {
+@MavenProjectTest
+public class JpmsConfigurationTest {
 	
   private static final String REPLACED_POM_STRING = "<!-- compilerArgs: replacedByArgsSets -->";
   

@@ -13,10 +13,12 @@
 
 package org.eclipse.m2e.core.ui.internal.views;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.eclipse.aether.artifact.Artifact;
+import org.eclipse.core.filesystem.EFS;
 import org.eclipse.core.resources.WorkspaceJob;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IProgressMonitor;
@@ -46,18 +48,21 @@ import org.eclipse.ui.ISharedImages;
 import org.eclipse.ui.IWorkbenchActionConstants;
 import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.actions.BaseSelectionListenerAction;
+import org.eclipse.ui.ide.FileStoreEditorInput;
 import org.eclipse.ui.part.DrillDownAdapter;
 import org.eclipse.ui.part.ViewPart;
 
 import org.eclipse.m2e.core.MavenPlugin;
-import org.eclipse.m2e.core.internal.index.IndexedArtifact;
-import org.eclipse.m2e.core.internal.index.IndexedArtifactFile;
 import org.eclipse.m2e.core.ui.internal.M2EUIPluginActivator;
 import org.eclipse.m2e.core.ui.internal.MavenImages;
 import org.eclipse.m2e.core.ui.internal.Messages;
 import org.eclipse.m2e.core.ui.internal.actions.OpenPomAction;
 import org.eclipse.m2e.core.ui.internal.views.nodes.IArtifactNode;
 import org.eclipse.m2e.core.ui.internal.views.nodes.IMavenRepositoryNode;
+import org.eclipse.m2e.core.ui.internal.views.nodes.LocalArtifactNode;
+import org.eclipse.m2e.core.ui.internal.views.nodes.LocalFileNode;
+import org.eclipse.m2e.core.ui.internal.views.nodes.LocalFolderNode;
+import org.eclipse.m2e.core.ui.internal.views.nodes.LocalVersionNode;
 import org.eclipse.m2e.core.ui.internal.views.nodes.RepositoryNode;
 
 
@@ -111,16 +116,20 @@ public class MavenRepositoryView extends ViewPart {
     viewer.setLabelProvider(new DecoratingStyledCellLabelProvider(labelProvider,
         PlatformUI.getWorkbench().getDecoratorManager().getLabelDecorator(), null));
 
-    viewer.addDoubleClickListener(event -> {
-
-    });
     viewer.setInput(getViewSite());
     drillDownAdapter = new DrillDownAdapter(viewer);
 
     makeActions();
     hookContextMenu();
 
-    viewer.addDoubleClickListener(event -> openPomAction.run());
+    viewer.addDoubleClickListener(event -> {
+      if(openPomAction.isEnabled()) {
+        openPomAction.run();
+      } else {
+        Object element = viewer.getStructuredSelection().getFirstElement();
+        viewer.setExpandedState(element, !viewer.getExpandedState(element));
+      }
+    });
 
     contributeToActionBars();
   }
@@ -221,6 +230,8 @@ public class MavenRepositoryView extends ViewPart {
                 MavenPlugin.getMaven().reloadSettings();
               } catch(CoreException ex) {
                 return ex.getStatus();
+              } finally {
+                refreshView();
               }
               return Status.OK_STATUS;
             }
@@ -239,7 +250,12 @@ public class MavenRepositoryView extends ViewPart {
         Object element = ((IStructuredSelection) selection).getFirstElement();
         if(element instanceof IArtifactNode node) {
           Artifact f = node.getArtifact();
-          OpenPomAction.openEditor(f.getGroupId(), f.getArtifactId(), f.getVersion(), null);
+          if(f.getFile() != null && f.getFile().isFile()) {
+            OpenPomAction.openEditor(new FileStoreEditorInput(EFS.getLocalFileSystem().fromLocalFile(f.getFile())),
+                f.getFile().getName());
+          } else {
+            OpenPomAction.openEditor(f.getGroupId(), f.getArtifactId(), f.getVersion(), null);
+          }
         }
       }
 
@@ -258,10 +274,8 @@ public class MavenRepositoryView extends ViewPart {
         String url = null;
         if(element instanceof RepositoryNode repoNode) {
           url = repoNode.getRepositoryUrl();
-        } else if(element instanceof IndexedArtifact) {
-          //
-        } else if(element instanceof IndexedArtifactFile) {
-          //
+        } else if(localFile(element) != null) {
+          url = localFile(element).toURI().toString();
         }
         if(url != null) {
           Clipboard clipboard = new Clipboard(Display.getCurrent());
@@ -273,7 +287,7 @@ public class MavenRepositoryView extends ViewPart {
       @Override
       protected boolean updateSelection(IStructuredSelection selection) {
         Object element = selection.getFirstElement();
-        return element instanceof RepositoryNode;
+        return element instanceof RepositoryNode || localFile(element) != null;
       }
     };
     copyUrlAction.setToolTipText(Messages.MavenRepositoryView_action_copy_tooltip);
@@ -302,6 +316,22 @@ public class MavenRepositoryView extends ViewPart {
 //    viewer.addSelectionChangedListener(materializeProjectAction);
   }
 
+  /**
+   * @return the file or folder of a local repository node, or <code>null</code>
+   */
+  static File localFile(Object element) {
+    if(element instanceof LocalFolderNode node) {
+      return node.dir();
+    } else if(element instanceof LocalArtifactNode node) {
+      return node.dir();
+    } else if(element instanceof LocalVersionNode node) {
+      return node.dir();
+    } else if(element instanceof LocalFileNode node) {
+      return node.file();
+    }
+    return null;
+  }
+
   protected RepositoryNode getSelectedRepositoryNode(IStructuredSelection selection) {
     List<?> elements = selection.toList();
     if(elements.size() != 1) {
@@ -320,8 +350,8 @@ public class MavenRepositoryView extends ViewPart {
 
   void refreshView() {
     Display.getDefault().asyncExec(() -> {
-      Object[] expandedElems = viewer.getExpandedElements();
       if(!viewer.getControl().isDisposed()) {
+        Object[] expandedElems = viewer.getExpandedElements();
         viewer.setInput(getViewSite());
         if(expandedElems != null && expandedElems.length > 0) {
           viewer.setExpandedElements(expandedElems);

@@ -11,16 +11,16 @@
 
 package org.eclipse.m2e.codeclustering.internal;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IStatus;
@@ -45,7 +45,7 @@ public class ServerArtifactsTest {
   @Test
   public void testRangesAndSeparatorsAreRejected() {
     for(String bad : List.of("[0.1,)", "(,1.0]", "1.0 2.0", "g:a", "1.0/2", "-1.0", "1.0;x")) {
-      assertThrows(bad, IllegalArgumentException.class, () -> ServerArtifacts.version(bad));
+      assertThrows(IllegalArgumentException.class, () -> ServerArtifacts.version(bad), bad);
     }
   }
 

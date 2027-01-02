@@ -9,11 +9,11 @@
  *******************************************************************************/
 package org.eclipse.m2e.core;
 
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -37,7 +37,7 @@ import org.eclipse.core.runtime.IPath;
 import org.eclipse.m2e.core.project.IMavenProjectFacade;
 import org.eclipse.m2e.core.project.configurator.M3WorkspaceDelta;
 import org.eclipse.m2e.core.project.configurator.M3WorkspaceDeltaBuildParticipant;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** Read-only source owner delta fixture; no Maven or JDT compiler is executed. */
 public class M3WorkspaceDeltaTest {
@@ -166,7 +166,7 @@ public class M3WorkspaceDeltaTest {
       assertEquals("fixture build interruption", expected.getMessage());
     }
     assertEquals(1, publications.get().intValue());
-    assertTrue("failed capture must revoke stale advice", saved.get() == null);
+    assertTrue(saved.get() == null, "failed capture must revoke stale advice");
 
     failName.set(false);
     participant.build(IncrementalProjectBuilder.FULL_BUILD, null);
@@ -174,7 +174,7 @@ public class M3WorkspaceDeltaTest {
     assertTrue(saved.get() instanceof M3WorkspaceDelta.Snapshot);
     assertFalse(((M3WorkspaceDelta.Snapshot) saved.get()).deltaComplete());
     participant.clean(null);
-    assertTrue("clean must revoke the last snapshot", saved.get() == null);
+    assertTrue(saved.get() == null, "clean must revoke the last snapshot");
   }
 
   @Test
@@ -231,11 +231,11 @@ public class M3WorkspaceDeltaTest {
     var different = new M3WorkspaceDelta.Snapshot("fixture",
         IncrementalProjectBuilder.INCREMENTAL_BUILD, false, List.of());
     try {
-      assertTrue("relative path must resolve to the same output file",
-          Files.isSameFile(file, M3WorkspaceDelta.writeSnapshot(snapshot, root, Path.of("target/owner.ide"))));
+      assertTrue(Files.isSameFile(file, M3WorkspaceDelta.writeSnapshot(snapshot, root, Path.of("target/owner.ide"))),
+          "relative path must resolve to the same output file");
       assertArrayEquals(snapshot.toExchangeBytes(), Files.readAllBytes(file));
-      assertTrue("absolute path must resolve to the same output file",
-          Files.isSameFile(file, M3WorkspaceDelta.writeSnapshot(snapshot, root, file)));
+      assertTrue(Files.isSameFile(file, M3WorkspaceDelta.writeSnapshot(snapshot, root, file)),
+          "absolute path must resolve to the same output file");
       try {
         M3WorkspaceDelta.writeSnapshot(different, root, file);
         fail("different owner delta silently replaced a previous packet");

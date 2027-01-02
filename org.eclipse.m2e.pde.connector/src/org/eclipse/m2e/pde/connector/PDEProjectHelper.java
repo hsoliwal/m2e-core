@@ -35,7 +35,6 @@ import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.Status;
 import org.eclipse.core.runtime.SubMonitor;
-import org.eclipse.core.runtime.jobs.Job;
 import org.eclipse.jdt.core.IClasspathEntry;
 import org.eclipse.jdt.core.IJavaProject;
 import org.eclipse.jdt.core.JavaCore;
@@ -66,31 +65,21 @@ public class PDEProjectHelper {
 		PROJECTS_FOR_UPDATE_CLASSPATH.removeIf(project -> {
 			IPluginModelBase model = PluginRegistry.findModel(project);
 			if (model != null) {
-				scheduleClasspathUpdate(project, model);
+				WorkspaceJob job = new WorkspaceJob("Updating classpath") {
+					@Override
+					public IStatus runInWorkspace(IProgressMonitor monitor) throws CoreException {
+						setClasspath(project, model, monitor);
+						return Status.OK_STATUS;
+					}
+				};
+				// run after m2e has finished configuring the project, not concurrently
+				job.setRule(MavenPlugin.getProjectConfigurationManager().getRule());
+				job.schedule();
 				return true;
 			}
 			return false;
 		});
 	};
-
-	static Job scheduleClasspathUpdate(IProject project, IPluginModelBase model) {
-		Job job = new WorkspaceJob("Updating classpath") {
-			@Override
-			public IStatus runInWorkspace(IProgressMonitor monitor) throws CoreException {
-				// m2e has set up the project's classpath by now (see the scheduling rule).
-				// Like PDE's own classpath updates (e.g. UpdateClasspathJob), keep the
-				// existing entries, like the Maven classpath container, and only refresh the
-				// ones PDE manages.
-				setClasspath(project, model, false, monitor);
-				return Status.OK_STATUS;
-			}
-		};
-		// Use the rule m2e configures projects with, so this job runs after m2e has
-		// finished configuring the project, not concurrently.
-		job.setRule(MavenPlugin.getProjectConfigurationManager().getRule());
-		job.schedule();
-		return job;
-	}
 
 	static void configurePDEBundleProject(IProject project, MavenProject mavenProject, IProgressMonitor monitor)
 			throws CoreException {
@@ -117,16 +106,12 @@ public class PDEProjectHelper {
 		// events.
 		IPluginModelBase model = PluginRegistry.findModel(project);
 		if (model != null) {
-			// Runs before m2e's configurators set up the classpath. The project still has
-			// JDT's default classpath here, whose project root source folder conflicts
-			// with the plug-in's source folders, so start from scratch.
-			setClasspath(project, model, true, monitor);
+			setClasspath(project, model, monitor);
 		} else {
 			addProjectForUpdateClasspath(project);
 		}
 	}
 
-	@SuppressWarnings("restriction")
 	static void configurePDEFeatureProject(IMavenProjectFacade projectFacade, IProgressMonitor monitor)
 			throws CoreException {
 		IProject project = projectFacade.getProject();
@@ -220,12 +205,25 @@ public class PDEProjectHelper {
 				.getFile(org.eclipse.pde.internal.core.ICoreConstants.MANIFEST_PATH);
 	}
 
-	private static void setClasspath(IProject project, IPluginModelBase model, boolean clearExistingEntries,
-			IProgressMonitor monitor) throws CoreException {
+	private static void setClasspath(IProject project, IPluginModelBase model, IProgressMonitor monitor)
+			throws CoreException {
+		IJavaProject javaProject = JavaCore.create(project);
+		// JDT's default classpath has the project itself as source folder, which
+		// overlaps with the source folders of the plug-in
+		IClasspathEntry[] rawClasspath = javaProject.getRawClasspath();
+		IClasspathEntry[] withoutProjectSource = Arrays.stream(rawClasspath)
+				.filter(e -> !(e.getEntryKind() == IClasspathEntry.CPE_SOURCE
+						&& e.getPath().equals(project.getFullPath())))
+				.toArray(IClasspathEntry[]::new);
+		if (withoutProjectSource.length != rawClasspath.length) {
+			javaProject.setRawClasspath(withoutProjectSource, null);
+		}
+		// Like PDE's own classpath updates, keep the existing entries, e.g. the Maven
+		// classpath container, and only update the ones PDE manages
 		@SuppressWarnings("restriction")
 		IClasspathEntry[] entries = org.eclipse.pde.internal.core.ClasspathComputer.getClasspath(project, model, null,
-				clearExistingEntries, true);
-		JavaCore.create(project).setRawClasspath(entries, null);
+				false, true);
+		javaProject.setRawClasspath(entries, null);
 		// workaround PDE sloppy model management during the first multimodule project
 		// import in eclipse session
 		// 1. m2e creates all modules as simple workspace projects without JDT or PDE

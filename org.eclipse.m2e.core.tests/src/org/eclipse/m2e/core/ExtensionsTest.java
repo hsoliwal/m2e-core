@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2022, 2023 Christoph Läubrich and others.
+ * Copyright (c) 2022, 2026 Christoph Läubrich and others.
  * All rights reserved. This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
  * which accompanies this distribution, and is available at
@@ -9,10 +9,17 @@
  *******************************************************************************/
 package org.eclipse.m2e.core;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import static org.eclipse.m2e.tests.common.FileHelpers.copyDir;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.createExisting;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.importProject;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.importProjects;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.monitor;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.waitForJobsToComplete;
+import static org.eclipse.m2e.tests.common.WorkspaceHelpers.assertNoErrors;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.io.IOException;
@@ -31,12 +38,13 @@ import org.eclipse.m2e.core.project.IMavenProjectFacade;
 import org.eclipse.m2e.core.project.configurator.M3WorkspaceDelta;
 import org.eclipse.m2e.core.project.configurator.M3WorkspaceDeltaBuildParticipant;
 import org.eclipse.m2e.core.project.ResolverConfiguration;
-import org.eclipse.m2e.tests.common.AbstractMavenProjectTestCase;
+import org.eclipse.m2e.tests.common.MavenProjectTest;
 import org.eclipse.m2e.tests.common.WorkspaceHelpers;
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 
-public class ExtensionsTest extends AbstractMavenProjectTestCase {
+@MavenProjectTest
+public class ExtensionsTest {
 	@Test
 	public void testOptInM3WorkspaceDeltaInOriginalBuilder() throws Exception {
 		String key = M3WorkspaceDeltaBuildParticipant.ENABLE_PROPERTY;
@@ -48,8 +56,8 @@ public class ExtensionsTest extends AbstractMavenProjectTestCase {
 			IMavenProjectFacade facade = Adapters.adapt(project, IMavenProjectFacade.class);
 			assertNotNull(facade);
 			Object snapshot = facade.getSessionProperty(M3WorkspaceDeltaBuildParticipant.PROPERTY);
-			assertTrue("Original MavenBuilderImpl did not publish an opt-in workspace delta",
-					snapshot instanceof M3WorkspaceDelta.Snapshot);
+			assertTrue(snapshot instanceof M3WorkspaceDelta.Snapshot,
+					"Original MavenBuilderImpl did not publish an opt-in workspace delta");
 			assertFalse(((M3WorkspaceDelta.Snapshot) snapshot).authorizesMavenGoalSkipping());
 		} finally {
 			if(previous == null) {
@@ -65,20 +73,20 @@ public class ExtensionsTest extends AbstractMavenProjectTestCase {
 		IProject project = createExisting("projectExtension", "resources/projects/projectExtension/", false);
 		waitForJobsToComplete(monitor);
 		IMavenProjectFacade facade = Adapters.adapt(project, IMavenProjectFacade.class);
-		Assert.assertNotNull(facade);
+		Assertions.assertNotNull(facade);
 		IComponentLookup projectLookup = facade.getComponentLookup();
 		Collection<AbstractMavenLifecycleParticipant> participantList = projectLookup
 				.lookupCollection(AbstractMavenLifecycleParticipant.class);
-		assertTrue("Should not return a project scoped extension", participantList.isEmpty());
+		assertTrue(participantList.isEmpty(), "Should not return a project scoped extension");
 		Collection<AbstractMavenLifecycleParticipant> buildParticipants = facade.createExecutionContext()
 				.execute((context, monitor) -> {
-					assertNotNull("context has no project!", context.getSession().getCurrentProject());
+					assertNotNull(context.getSession().getCurrentProject(), "context has no project!");
 					return context.getComponentLookup().lookupCollection(AbstractMavenLifecycleParticipant.class);
 				}, monitor);
-		assertTrue("the must be at laest one build participant!", buildParticipants.size() > 0);
+		assertFalse(buildParticipants.isEmpty(), "the must be at laest one build participant!");
 		Collection<AbstractMavenLifecycleParticipant> participantListAfterCall = projectLookup
 				.lookupCollection(AbstractMavenLifecycleParticipant.class);
-		assertTrue("Should not return a project scoped extension", participantListAfterCall.isEmpty());
+		assertTrue(participantListAfterCall.isEmpty(), "Should not return a project scoped extension");
 	}
 
 	@Test

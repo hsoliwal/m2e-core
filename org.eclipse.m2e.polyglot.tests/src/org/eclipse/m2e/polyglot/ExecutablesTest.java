@@ -14,8 +14,9 @@
  *******************************************************************************/
 package org.eclipse.m2e.polyglot;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.File;
 import java.io.IOException;
@@ -25,23 +26,22 @@ import java.util.Comparator;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-import org.junit.After;
-import org.junit.Assume;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class ExecutablesTest {
 
 	private Path first;
 	private Path second;
 
-	@Before
+	@BeforeEach
 	public void createFolders() throws IOException {
 		first = Files.createTempDirectory("executables-first");
 		second = Files.createTempDirectory("executables-second");
 	}
 
-	@After
+	@AfterEach
 	public void deleteFolders() throws IOException {
 		for (Path folder : new Path[] { first, second }) {
 			try (Stream<Path> files = Files.walk(folder)) {
@@ -66,8 +66,8 @@ public class ExecutablesTest {
 
 	@Test
 	public void otherSystemsNeedAnExecutableFileWithTheExactName() throws IOException {
-		Assume.assumeTrue("':' separates PATH entries only where paths have no drive letters",
-				File.pathSeparatorChar == ':');
+		assumeTrue(File.pathSeparatorChar == ':',
+				"':' separates PATH entries only where paths have no drive letters");
 		Path tool = Files.createFile(second.resolve("gopls"));
 		String path = first + ":" + second;
 		Files.createDirectory(first.resolve("gopls"));

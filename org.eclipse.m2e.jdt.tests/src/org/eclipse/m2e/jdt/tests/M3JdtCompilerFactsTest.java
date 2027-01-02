@@ -9,12 +9,15 @@
  *******************************************************************************/
 package org.eclipse.m2e.jdt.tests;
 
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.importProject;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.monitor;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.waitForJobsToComplete;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.File;
 import java.io.IOException;
@@ -35,11 +38,12 @@ import org.eclipse.m2e.core.project.configurator.M3EclipseBuildContext;
 import org.eclipse.m2e.core.project.configurator.M3EclipseBuildHandoff;
 import org.eclipse.m2e.core.project.configurator.M3WorkspaceDelta;
 import org.eclipse.m2e.jdt.M3JdtCompilerFacts;
-import org.eclipse.m2e.tests.common.AbstractMavenProjectTestCase;
-import org.junit.Test;
+import org.eclipse.m2e.tests.common.MavenProjectTest;
+import org.junit.jupiter.api.Test;
 
 /** Real JDT-owned configuration evidence; original ECJ compilation is not run here. */
-public class M3JdtCompilerFactsTest extends AbstractMavenProjectTestCase {
+@MavenProjectTest
+public class M3JdtCompilerFactsTest {
   @Test
   public void capturesResolvedJdtClasspathAndEffectiveCompilerOptions() throws Exception {
     IJavaProject project = importResourceProject("/projects/compilerSettings/pom.xml");
@@ -64,8 +68,8 @@ public class M3JdtCompilerFactsTest extends AbstractMavenProjectTestCase {
     try {
       project.setOption(option, "21".equals(old) ? "17" : "21");
       var changed = M3JdtCompilerFacts.capture(project, handoff, monitor);
-      assertNotEquals("changing the JDT compiler configuration changes its source-owner digest",
-          original.optionsSha256(), changed.optionsSha256());
+      assertNotEquals(original.optionsSha256(), changed.optionsSha256(),
+          "changing the JDT compiler configuration changes its source-owner digest");
     } finally {
       project.setOption(option, old);
     }

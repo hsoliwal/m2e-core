@@ -10,47 +10,44 @@
 
 package org.eclipse.m2e.core.ui.tests;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.importProject;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.monitor;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.waitForJobsToComplete;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.eclipse.core.resources.IProject;
+import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.jface.viewers.ILabelProviderListener;
 import org.eclipse.jface.viewers.LabelProviderChangedEvent;
 import org.eclipse.m2e.core.MavenPlugin;
 import org.eclipse.m2e.core.project.ResolverConfiguration;
 import org.eclipse.m2e.core.ui.internal.MavenProfileDecorator;
-import org.eclipse.m2e.tests.common.AbstractMavenProjectTestCase;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.eclipse.m2e.tests.common.MavenProjectTest;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 
-@SuppressWarnings("restriction")
-public class MavenProfileDecoratorTest extends AbstractMavenProjectTestCase {
+@MavenProjectTest
+public class MavenProfileDecoratorTest {
 
   private static final String PROJECT_POM = "resources/projects/profiles/pom.xml";
 
   private MavenProfileDecorator decorator;
 
-  @Override
-  @Before
+  @BeforeEach
   public void setUp() throws Exception {
-    super.setUp();
     decorator = new MavenProfileDecorator();
   }
 
-  @Override
-  @After
+  @AfterEach
   public void tearDown() throws Exception {
-    try {
-      decorator.dispose();
-    } finally {
-      super.tearDown();
-    }
+    decorator.dispose();
   }
 
   @Test
@@ -80,7 +77,7 @@ public class MavenProfileDecoratorTest extends AbstractMavenProjectTestCase {
   @Test
   public void testNoDecorationForNonMavenElement() throws Exception {
     assertEquals(List.of(), decorate(new Object()));
-    assertEquals(List.of(), decorate(workspace.getRoot().getProject("notMaven")));
+    assertEquals(List.of(), decorate(ResourcesPlugin.getWorkspace().getRoot().getProject("notMaven")));
   }
 
   @Test
@@ -99,8 +96,8 @@ public class MavenProfileDecoratorTest extends AbstractMavenProjectTestCase {
       decorator.removeListener(listener);
     }
 
-    assertTrue("Expected a label change notification for " + project, events.stream()
-        .anyMatch(event -> event.getElements() != null && Arrays.asList(event.getElements()).contains(project)));
+    assertTrue(events.stream()
+        .anyMatch(event -> event.getElements() != null && Arrays.asList(event.getElements()).contains(project)), "Expected a label change notification for " + project);
     assertEquals(List.of(" -P profile2"), decorate(project));
   }
 

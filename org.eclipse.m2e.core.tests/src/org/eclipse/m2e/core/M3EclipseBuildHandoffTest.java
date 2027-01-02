@@ -9,11 +9,11 @@
  *******************************************************************************/
 package org.eclipse.m2e.core;
 
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -27,7 +27,7 @@ import org.eclipse.core.resources.IncrementalProjectBuilder;
 import org.eclipse.m2e.core.project.configurator.M3EclipseBuildContext;
 import org.eclipse.m2e.core.project.configurator.M3EclipseBuildHandoff;
 import org.eclipse.m2e.core.project.configurator.M3WorkspaceDelta;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** Adapter-neutral Eclipse original-owner invocation evidence, with no compiler executed. */
 public class M3EclipseBuildHandoffTest {
