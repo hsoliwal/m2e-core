@@ -10,10 +10,10 @@
 
 package org.eclipse.m2e.core.internal.embedder;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotSame;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -36,17 +36,16 @@ import org.apache.maven.settings.building.SettingsBuilder;
 
 import org.eclipse.m2e.core.embedder.MavenSettingsLocations;
 
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 
 public class MavenSettingsTest {
 
   private static final long TIMEOUT_SECONDS = 10;
 
-  @Rule
-  public TemporaryFolder temporaryFolder = new TemporaryFolder();
+  @TempDir
+  public File temporaryFolder;
 
   @Test
   public void settingsLookupDoesNotInvertContainerLockOrder() throws Exception {
@@ -96,7 +95,7 @@ public class MavenSettingsTest {
       // container lock, and containerCreation holds that lock while requesting settings.
       Settings settings = containerCreation.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
       assertSame(settings, settingsRead.get(TIMEOUT_SECONDS, TimeUnit.SECONDS));
-      assertEquals("Concurrent initial reads must build settings once", 1, builds.get());
+      assertEquals(1, builds.get(), "Concurrent initial reads must build settings once");
     } finally {
       if(settingsRead != null) {
         settingsRead.cancel(true);
@@ -105,7 +104,7 @@ public class MavenSettingsTest {
         containerCreation.cancel(true);
       }
       executor.shutdownNow();
-      assertTrue("Test workers did not terminate", executor.awaitTermination(TIMEOUT_SECONDS, TimeUnit.SECONDS));
+      assertTrue(executor.awaitTermination(TIMEOUT_SECONDS, TimeUnit.SECONDS), "Test workers did not terminate");
     }
   }
 
@@ -113,7 +112,7 @@ public class MavenSettingsTest {
   public void unchangedSettingsAreCached() throws Exception {
     AtomicInteger builds = new AtomicInteger();
     MavenImpl maven = maven(countingBuilder(builds));
-    File user = temporaryFolder.newFile("settings.xml");
+    File user = new File(temporaryFolder, "settings.xml");
     writeSettings(user, "first");
     MavenSettingsLocations locations = new MavenSettingsLocations(null, user);
 
@@ -162,7 +161,7 @@ public class MavenSettingsTest {
         return type.cast(builder);
       }
     };
-    File user = temporaryFolder.newFile("settings.xml");
+    File user = new File(temporaryFolder, "settings.xml");
     writeSettings(user, "first");
     MavenSettingsLocations locations = new MavenSettingsLocations(null, user);
     ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -175,11 +174,11 @@ public class MavenSettingsTest {
       Settings settings = read.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
       assertEquals("changed-during-lookup", settings.getLocalRepository());
       assertSame(settings, maven.getSettings(locations));
-      assertEquals("Metadata captured before lookup must not cause an unnecessary rebuild", 1, builds.get());
+      assertEquals(1, builds.get(), "Metadata captured before lookup must not cause an unnecessary rebuild");
     } finally {
       releaseLookup.countDown();
       executor.shutdownNow();
-      assertTrue("Test worker did not terminate", executor.awaitTermination(TIMEOUT_SECONDS, TimeUnit.SECONDS));
+      assertTrue(executor.awaitTermination(TIMEOUT_SECONDS, TimeUnit.SECONDS), "Test worker did not terminate");
     }
   }
 
@@ -187,7 +186,7 @@ public class MavenSettingsTest {
   public void settingsReloadWhenUserFileLengthChanges() throws Exception {
     AtomicInteger builds = new AtomicInteger();
     MavenImpl maven = maven(countingBuilder(builds));
-    File user = temporaryFolder.newFile("settings.xml");
+    File user = new File(temporaryFolder, "settings.xml");
     writeSettings(user, "first");
     MavenSettingsLocations locations = new MavenSettingsLocations(null, user);
     Settings first = maven.getSettings(locations);
@@ -206,7 +205,7 @@ public class MavenSettingsTest {
   public void settingsReloadWhenGlobalFileTimestampChanges() throws Exception {
     AtomicInteger builds = new AtomicInteger();
     MavenImpl maven = maven(countingBuilder(builds));
-    File global = temporaryFolder.newFile("settings.xml");
+    File global = new File(temporaryFolder, "settings.xml");
     writeSettings(global, "first");
     MavenSettingsLocations locations = new MavenSettingsLocations(global, null);
     Settings first = maven.getSettings(locations);
@@ -216,7 +215,7 @@ public class MavenSettingsTest {
     writeSettings(global, "other");
     Files.setLastModifiedTime(global.toPath(), FileTime.fromMillis(originalTimestamp + 2000));
     assertEquals(originalLength, global.length());
-    assertTrue("Settings timestamp must change", originalTimestamp != global.lastModified());
+    assertTrue(originalTimestamp != global.lastModified(), "Settings timestamp must change");
     Settings second = maven.getSettings(locations);
     assertNotSame(first, second);
     assertEquals("other", second.getLocalRepository());
@@ -228,7 +227,7 @@ public class MavenSettingsTest {
   public void settingsReloadAfterFileDeletionAndRecreation() throws Exception {
     AtomicInteger builds = new AtomicInteger();
     MavenImpl maven = maven(countingBuilder(builds));
-    File user = temporaryFolder.newFile("settings.xml");
+    File user = new File(temporaryFolder, "settings.xml");
     writeSettings(user, "first");
     MavenSettingsLocations locations = new MavenSettingsLocations(null, user);
     Settings first = maven.getSettings(locations);
@@ -247,7 +246,7 @@ public class MavenSettingsTest {
   public void malformedSettingsFallbackIsCachedUntilFileChanges() throws Exception {
     AtomicInteger builds = new AtomicInteger();
     MavenImpl maven = maven(countingBuilder(builds));
-    File user = temporaryFolder.newFile("settings.xml");
+    File user = new File(temporaryFolder, "settings.xml");
     Files.writeString(user.toPath(), "<settings><broken>");
     MavenSettingsLocations locations = new MavenSettingsLocations(null, user);
 
@@ -281,6 +280,6 @@ public class MavenSettingsTest {
   }
 
   private static void await(CountDownLatch latch) throws InterruptedException {
-    assertTrue("Timed out waiting for test coordination", latch.await(TIMEOUT_SECONDS, TimeUnit.SECONDS));
+    assertTrue(latch.await(TIMEOUT_SECONDS, TimeUnit.SECONDS), "Timed out waiting for test coordination");
   }
 }

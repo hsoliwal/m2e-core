@@ -14,8 +14,8 @@
  *******************************************************************************/
 package org.eclipse.m2e.polyglot;
 
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Proxy;
 import java.util.List;
@@ -23,7 +23,7 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import org.eclipse.core.runtime.content.IContentType;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /** The binder's decisions that need no running platform: which servers count and which plug-ins keep a language. */
 public class LanguageServerBinderRulesTest {

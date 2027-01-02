@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2021 Red Hat, Inc.
+ * Copyright (c) 2021, 2026 Red Hat, Inc.
  * All rights reserved. This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
  * which accompanies this distribution, and is available at
@@ -9,10 +9,16 @@
  *******************************************************************************/
 package org.eclipse.m2e.editor.tests;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertTrue;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.createProject;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.monitor;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.refreshMavenProject;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.waitForCondition;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.waitForJobsToComplete;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -34,18 +40,18 @@ import org.eclipse.m2e.core.MavenPlugin;
 import org.eclipse.m2e.core.internal.IMavenConstants;
 import org.eclipse.m2e.core.ui.internal.actions.OpenPomAction;
 import org.eclipse.m2e.editor.pom.MavenPomEditor;
-import org.eclipse.m2e.tests.common.AbstractMavenProjectTestCase;
+import org.eclipse.m2e.tests.common.MavenProjectTest;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.ui.IEditorPart;
 import org.eclipse.ui.IWorkbenchPage;
 import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.ide.IDE;
 import org.eclipse.ui.part.FileEditorInput;
-import org.eclipse.ui.tests.harness.util.DisplayHelper;
 import org.eclipse.ui.texteditor.ITextEditor;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
-public class M2EEditorTest extends AbstractMavenProjectTestCase {
+@MavenProjectTest
+public class M2EEditorTest {
 
 	@Test
 	public void testEffectivePomRendersWithoutException() throws CoreException, IOException {
@@ -74,7 +80,7 @@ public class M2EEditorTest extends AbstractMavenProjectTestCase {
 					.addLogListener((status, plugin) -> allStatus.add(status));
 			editor.loadEffectivePOM();
 			ITextEditor effectivePomEditor = editor.getEffectivePomSourcePage();
-			assertTrue(DisplayHelper.waitForCondition(Display.getDefault(), 3000, () -> done[0]));
+			assertTrue(waitForCondition(Display.getDefault(), 3000, () -> done[0]));
 			assertEquals(List.of(), allStatus);
 			IDocument document = effectivePomEditor.getDocumentProvider()
 					.getDocument(effectivePomEditor.getEditorInput());
@@ -111,10 +117,10 @@ public class M2EEditorTest extends AbstractMavenProjectTestCase {
 		IWorkbenchPage page = PlatformUI.getWorkbench().getActiveWorkbenchWindow().getActivePage();
 		assertEquals(0, page.getEditorReferences().length);
 		IEditorPart editor = IDE.openEditor(page, project.getFile("pom.xml"));
-		assertTrue(editor instanceof MavenPomEditor);
+		assertInstanceOf(MavenPomEditor.class, editor);
 		assertEquals(1, page.getEditorReferences().length);
 		project.getFile("pom.xml").delete(true, null);
-		assertTrue(DisplayHelper.waitForCondition(Display.getDefault(), 5000,
+		assertTrue(waitForCondition(Display.getDefault(), 5000,
 				() -> page.getEditorReferences().length == 0));
 	}
 }

@@ -22,8 +22,8 @@
 	<inceptionYear>2005</inceptionYear>
 
 	<properties>
-		<m2e.version>3.0.0</m2e.version><!-- The overall 'branding' version. Must be in sync with the version of the m2e.sdk Feature -->
-		<previous.release.version>2.12.0</previous.release.version>
+		<m2e.version>3.0.0</m2e.version><!-- The overall 'branding' version. Must be in sync with the version of the m2e.sdk feature! -->
+		<previous.release.version>2.12.1</previous.release.version>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<tycho.p2.baselineMode>warn</tycho.p2.baselineMode>
 		<scmConnectionRaw>scm:git:https://github.com/eclipse-m2e/m2e-core.git</scmConnectionRaw>
@@ -207,22 +207,11 @@
 				<plugin>
 					<groupId>org.codehaus.mojo</groupId>
 					<artifactId>build-helper-maven-plugin</artifactId>
-					<version>3.6.1</version>
+					<version>3.9.0</version>
 				</plugin>
 			</plugins>
 		</pluginManagement>
 	</build>
-
-	<pluginRepositories>
-		<pluginRepository>
-			<id>cbi-releases</id>
-			<url>https://repo.eclipse.org/content/repositories/cbi-releases/</url>
-		</pluginRepository>
-		<pluginRepository>
-			<id>tycho-snapshots</id>
-			<url>https://repo.eclipse.org/content/repositories/tycho-snapshots/</url>
-		</pluginRepository>
-	</pluginRepositories>
 
 	<profiles>
 		<profile>

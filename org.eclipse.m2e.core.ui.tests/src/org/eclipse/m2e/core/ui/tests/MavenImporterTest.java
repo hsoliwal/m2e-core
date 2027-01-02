@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2016, 2019 Red Hat Inc.
+ * Copyright (c) 2016, 2026 Red Hat Inc.
  * All rights reserved. This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
  * which accompanies this distribution, and is available at
@@ -9,6 +9,11 @@
  *******************************************************************************/
 
 package org.eclipse.m2e.core.ui.tests;
+
+import static org.eclipse.m2e.tests.common.FileHelpers.copyDir;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.monitor;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.refreshMavenProject;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.waitForJobsToComplete;
 
 import java.io.File;
 import java.io.IOException;
@@ -27,22 +32,22 @@ import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.m2e.core.MavenPlugin;
 import org.eclipse.m2e.core.project.IMavenProjectFacade;
 import org.eclipse.m2e.core.ui.internal.project.MavenProjectConfigurator;
-import org.eclipse.m2e.tests.common.AbstractMavenProjectTestCase;
+import org.eclipse.m2e.tests.common.MavenProjectTest;
 import org.eclipse.ui.internal.wizards.datatransfer.SmartImportJob;
 import org.eclipse.ui.wizards.datatransfer.ProjectConfigurator;
-import org.junit.After;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 
 @SuppressWarnings("restriction")
-public class MavenImporterTest extends AbstractMavenProjectTestCase {
+@MavenProjectTest
+public class MavenImporterTest {
 
   private File projectDirectory;
 
-  @Override
-  @Before
+  @BeforeEach
   public void setUp() throws IOException {
     projectDirectory = new File(Files.createTempDirectory("m2e-tests").toFile(), "example1");
     projectDirectory.mkdirs();
@@ -55,8 +60,7 @@ public class MavenImporterTest extends AbstractMavenProjectTestCase {
     new File(projectDirectory, "module1/.classpath").delete();
   }
 
-  @Override
-  @After
+  @AfterEach
   public void tearDown() throws IOException {
     FileUtils.deleteDirectory(this.projectDirectory.getParentFile());
   }
@@ -67,14 +71,14 @@ public class MavenImporterTest extends AbstractMavenProjectTestCase {
     SmartImportJob job = new SmartImportJob(projectDirectory, Collections.emptySet(), true, true);
 
     Map<File, List<ProjectConfigurator>> proposals = job.getImportProposals(monitor);
-    Assert.assertEquals("Expected 2 projects to import", 2, proposals.size()); //$NON-NLS-1$
+    Assertions.assertEquals(2, proposals.size(), "Expected 2 projects to import"); //$NON-NLS-1$
     boolean mavenConfiguratorFound = false;
     for(ProjectConfigurator configurator : proposals.values().iterator().next()) {
       if(configurator instanceof MavenProjectConfigurator) {
         mavenConfiguratorFound = true;
       }
     }
-    Assert.assertTrue("Maven configurator not found while checking directory", mavenConfiguratorFound); //$NON-NLS-1$
+    Assertions.assertTrue(mavenConfiguratorFound, "Maven configurator not found while checking directory"); //$NON-NLS-1$
 
     // accept proposals
     job.setDirectoriesToImport(proposals.keySet());
@@ -85,14 +89,14 @@ public class MavenImporterTest extends AbstractMavenProjectTestCase {
     job.join();
     newProjects = new HashSet<>(Arrays.asList(wsRoot.getProjects()));
     newProjects.removeAll(beforeImport);
-    Assert.assertEquals("Expected only 2 new projects", 2, newProjects.size()); //$NON-NLS-1$
+    Assertions.assertEquals(2, newProjects.size(), "Expected only 2 new projects"); //$NON-NLS-1$
     for(IProject project : newProjects) {
-      Assert.assertTrue(
+      Assertions.assertTrue(
           project.getLocation().toFile().getCanonicalPath().startsWith(projectDirectory.getCanonicalPath()));
       refreshMavenProject(project);
       waitForJobsToComplete();
       IMavenProjectFacade mavenProject = MavenPlugin.getMavenProjectRegistry().getProject(project);
-      Assert.assertNotNull("Project not configured as Maven", mavenProject); //$NON-NLS-1$
+      Assertions.assertNotNull(mavenProject, "Project not configured as Maven"); //$NON-NLS-1$
     }
   }
 
@@ -103,14 +107,14 @@ public class MavenImporterTest extends AbstractMavenProjectTestCase {
     SmartImportJob job = new SmartImportJob(projectDirectory.getParentFile(), Collections.emptySet(), true, true);
 
     Map<File, List<ProjectConfigurator>> proposals = job.getImportProposals(monitor);
-    Assert.assertEquals("Expected 2 projects to import", 2, proposals.size()); //$NON-NLS-1$
+    Assertions.assertEquals(2, proposals.size(), "Expected 2 projects to import"); //$NON-NLS-1$
     boolean mavenConfiguratorFound = false;
     for(ProjectConfigurator configurator : proposals.values().iterator().next()) {
       if(configurator instanceof MavenProjectConfigurator) {
         mavenConfiguratorFound = true;
       }
     }
-    Assert.assertTrue("Maven configurator not found while checking directory", mavenConfiguratorFound); //$NON-NLS-1$
+    Assertions.assertTrue(mavenConfiguratorFound, "Maven configurator not found while checking directory"); //$NON-NLS-1$
 
     // accept proposals
     job.setDirectoriesToImport(proposals.keySet());
@@ -121,14 +125,14 @@ public class MavenImporterTest extends AbstractMavenProjectTestCase {
     job.join();
     newProjects = new HashSet<>(Arrays.asList(wsRoot.getProjects()));
     newProjects.removeAll(beforeImport);
-    Assert.assertEquals("Expected only 2 new projects", 2, newProjects.size()); //$NON-NLS-1$
+    Assertions.assertEquals(2, newProjects.size(), "Expected only 2 new projects"); //$NON-NLS-1$
     for(IProject project : newProjects) {
-      Assert.assertTrue(
+      Assertions.assertTrue(
           project.getLocation().toFile().getCanonicalPath().startsWith(projectDirectory.getCanonicalPath()));
       refreshMavenProject(project);
       waitForJobsToComplete();
       IMavenProjectFacade mavenProject = MavenPlugin.getMavenProjectRegistry().getProject(project);
-      Assert.assertNotNull("Project not configured as Maven", mavenProject); //$NON-NLS-1$
+      Assertions.assertNotNull(mavenProject, "Project not configured as Maven"); //$NON-NLS-1$
     }
   }
 }

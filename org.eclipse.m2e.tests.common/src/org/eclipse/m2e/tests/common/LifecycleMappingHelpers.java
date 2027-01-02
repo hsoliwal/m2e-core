@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2008-2010 Sonatype, Inc.
+ * Copyright (c) 2026 Aleksandar Kurtakov and others.
  * All rights reserved. This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
  * which accompanies this distribution, and is available at
@@ -8,12 +8,15 @@
  * SPDX-License-Identifier: EPL-2.0
  *
  * Contributors:
- *      Sonatype, Inc. - initial API and implementation
+ *      Aleksandar Kurtakov - initial API and implementation
  *******************************************************************************/
 
 package org.eclipse.m2e.tests.common;
 
-import static org.junit.Assert.assertTrue;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.importProjects;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.monitor;
+import static org.eclipse.m2e.tests.common.MavenProjectHelpers.waitForJobsToComplete;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -21,9 +24,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
-
-import org.junit.After;
-import org.junit.Before;
 
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IProject;
@@ -43,68 +43,48 @@ import org.eclipse.m2e.core.internal.lifecyclemapping.model.LifecycleMappingMeta
 import org.eclipse.m2e.core.internal.project.registry.MavenProjectFacade;
 import org.eclipse.m2e.core.lifecyclemapping.model.IPluginExecutionMetadata;
 import org.eclipse.m2e.core.project.IMavenProjectFacade;
-import org.eclipse.m2e.core.project.IMavenProjectRegistry;
-import org.eclipse.m2e.core.project.IProjectConfigurationManager;
 import org.eclipse.m2e.core.project.ResolverConfiguration;
 import org.eclipse.m2e.core.project.configurator.MojoExecutionKey;
 
 
+/**
+ * Static helpers for tests of lifecycle mapping.
+ */
 @SuppressWarnings("restriction")
-@RequireMavenExecutionContext
-public abstract class AbstractLifecycleMappingTest extends AbstractMavenProjectTestCase {
-  protected IMavenProjectRegistry mavenProjectManager;
+public final class LifecycleMappingHelpers {
 
-  protected IProjectConfigurationManager projectConfigurationManager;
-
-  @Override
-  @Before
-  public void setUp() throws Exception {
-    super.setUp();
-
-    mavenProjectManager = MavenPlugin.getMavenProjectRegistry();
-    projectConfigurationManager = MavenPlugin.getProjectConfigurationManager();
+  private LifecycleMappingHelpers() {
   }
 
-  @Override
-  @After
-  public void tearDown() throws Exception {
-    projectConfigurationManager = null;
-    mavenProjectManager = null;
-
-    super.tearDown();
-  }
-
-  protected IMavenProjectFacade importMavenProject(String basedir, String pomName) throws Exception {
-    ResolverConfiguration configuration = new ResolverConfiguration();
-    IProject[] project = importProjects(basedir, new String[] {pomName}, configuration);
+  /**
+   * Imports the project, waits for the jobs to complete and returns its facade.
+   */
+  public static IMavenProjectFacade importMavenProject(String basedir, String pomName) throws Exception {
+    IProject[] project = importProjects(basedir, new String[] {pomName}, new ResolverConfiguration());
     waitForJobsToComplete();
 
-    return mavenProjectManager.create(project[0], monitor);
+    return MavenPlugin.getMavenProjectRegistry().create(project[0], monitor);
   }
 
-  private LifecycleMappingMetadataSource loadLifecycleMappingMetadataSourceInternal(File metadataFile)
+  public static LifecycleMappingMetadataSource loadLifecycleMappingMetadataSource(String metadataFilename)
       throws IOException, XmlPullParserException {
-    assertTrue("File does not exist:" + metadataFile.getAbsolutePath(), metadataFile.exists());
+    File metadataFile = new File(metadataFilename);
+    assertTrue(metadataFile.exists(), "File does not exist:" + metadataFile.getAbsolutePath());
     try (InputStream in = new FileInputStream(metadataFile)) {
       return LifecycleMappingFactory.createLifecycleMappingMetadataSource(in);
     }
   }
 
-  protected LifecycleMappingMetadataSource loadLifecycleMappingMetadataSource(String metadataFilename)
-      throws IOException, XmlPullParserException {
-    return loadLifecycleMappingMetadataSourceInternal(new File(metadataFilename));
-  }
-
   /**
    * Creates new partially initialised MavenProjectFacade instance
    */
-  protected MavenProjectFacade newMavenProjectFacade(IFile pom) throws CoreException {
+  public static MavenProjectFacade newMavenProjectFacade(IFile pom) throws CoreException {
     MavenProject mavenProject = MavenPlugin.getMaven().readProject(pom.getLocation().toFile(), monitor);
     return new MavenProjectFacade(MavenPluginActivator.getDefault().getMavenProjectManagerImpl(), pom, mavenProject,
         new ResolverConfiguration());
   }
 
-  protected List<MojoExecutionKey> getNotCoveredMojoExecutions(IMavenProjectFacade facade) {
+  public static List<MojoExecutionKey> getNotCoveredMojoExecutions(IMavenProjectFacade facade) {
     List<MojoExecutionKey> result = new ArrayList<>();
     facade.getMojoExecutionMapping().forEach((key, executions) -> {
       if(notCovered(executions) && LifecycleMappingFactory.isInterestingPhase(key.lifecyclePhase())) {
@@ -114,20 +94,16 @@ public abstract class AbstractLifecycleMappingTest extends AbstractMavenProjectT
     return result;
   }
 
-  private boolean notCovered(List<IPluginExecutionMetadata> executions) {
+  private static boolean notCovered(List<IPluginExecutionMetadata> executions) {
     if(executions == null || executions.isEmpty()) {
       return true;
     }
     return executions.stream().allMatch(DefaultPluginExecutionMetadata.class::isInstance);
   }
 
-  /**
-   * @since 1.4
-   */
-  protected LifecycleMappingResult calculateLifecycleMapping(MavenProjectFacade facade) throws CoreException {
+  public static LifecycleMappingResult calculateLifecycleMapping(MavenProjectFacade facade) throws CoreException {
     List<MojoExecution> mojoExecutions = facade.getMojoExecutions(monitor);
     String lifecycleMappingId = facade.getConfiguration().getLifecycleMappingId();
     return LifecycleMappingFactory.calculateLifecycleMapping(facade, mojoExecutions, lifecycleMappingId, monitor);
   }
-
 }

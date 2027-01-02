@@ -11,8 +11,8 @@
 
 package org.eclipse.m2e.codeclustering.internal;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.File;
 import java.io.IOException;
@@ -20,15 +20,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 
 public class ServerCommandLineTest {
 
-  @Rule
-  public TemporaryFolder temporary = new TemporaryFolder();
+  @TempDir
+  public File temporary;
 
   private static ServerOptions options(List<String> vmArguments, String profiles, String servers) {
     return new ServerOptions("", "", vmArguments, 12, profiles, servers, List.of());
@@ -88,7 +87,7 @@ public class ServerCommandLineTest {
 
   @Test
   public void testJavaPreferenceNamesAJdkOrAnExecutable() throws IOException {
-    Path jdk = temporary.newFolder("jdk").toPath();
+    Path jdk = Files.createDirectory(temporary.toPath().resolve("jdk"));
     assertEquals(jdk.resolve("bin").resolve("java").toString(),
         ServerCommandLine.javaExecutable(" " + jdk + " ", "/jre", false));
     Path executable = Files.createFile(jdk.resolve("java-21"));

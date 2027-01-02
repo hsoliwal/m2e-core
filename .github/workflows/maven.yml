@@ -27,16 +27,20 @@ jobs:
       with:
         fetch-depth: 0
         submodules: true
-    - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+    - name: Use the latest m2e-core-tests
+      # Test against the head of m2e-core-tests' main branch, like the Jenkins build, not the commit the submodule points to
+      run: git submodule update --remote m2e-core-tests
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
       with:
         java-version: |
           17
-          21
+          25
         distribution: 'temurin'
+        problem-matcher: true
     - name: Set up Maven
       uses: stCarolas/setup-maven@12eb41b233df95d49b0c11fc1b5bc8312e5d4ce0 # v5.1
       with:
-        maven-version: 3.10.0
+        maven-version: 3.10.3
     - name: Cache local Maven repository
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:

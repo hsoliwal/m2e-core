@@ -11,9 +11,9 @@
 
 package org.eclipse.m2e.codeclustering.internal;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -29,8 +29,8 @@ import java.util.Map;
 
 import javax.xml.parsers.DocumentBuilderFactory;
 
-import org.junit.BeforeClass;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -77,7 +77,7 @@ public class LanguageServerContributionTest {
 
   private static Document plugin;
 
-  @BeforeClass
+  @BeforeAll
   public static void readPluginXml() throws Exception {
     DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
     factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
@@ -135,8 +135,8 @@ public class LanguageServerContributionTest {
     Map<String, String> mapped = new LinkedHashMap<>();
     for(Element mapping : elements(extension("org.eclipse.lsp4e.languageServer"), "contentTypeMapping")) {
       assertEquals(SERVER_ID, mapping.getAttribute("id"));
-      assertEquals("duplicate mapping " + mapping.getAttribute("contentType"), null,
-          mapped.put(mapping.getAttribute("contentType"), mapping.getAttribute("languageId")));
+      assertEquals(null,
+          mapped.put(mapping.getAttribute("contentType"), mapping.getAttribute("languageId")), "duplicate mapping " + mapping.getAttribute("contentType"));
     }
     assertEquals(CONTENT_TYPES, mapped);
   }
@@ -145,7 +145,7 @@ public class LanguageServerContributionTest {
   public void testEveryMappingRequiresAMavenProject() {
     for(Element mapping : elements(extension("org.eclipse.lsp4e.languageServer"), "contentTypeMapping")) {
       List<Element> enabledWhen = elements(mapping, "enabledWhen");
-      assertEquals(mapping.getAttribute("contentType"), 1, enabledWhen.size());
+      assertEquals(1, enabledWhen.size(), mapping.getAttribute("contentType"));
       List<Element> references = elements(enabledWhen.get(0), "reference");
       assertEquals(1, references.size());
       assertEquals(DEFINITION_ID, references.get(0).getAttribute("definitionId"));
@@ -169,6 +169,6 @@ public class LanguageServerContributionTest {
     assertEquals("org.eclipse.lsp4e.diagnostic", elements(marker, "super").get(0).getAttribute("type"));
     Element persistent = elements(marker, "persistent").get(0);
     assertNotNull(persistent);
-    assertTrue("diagnostic markers must not persist", "false".equals(persistent.getAttribute("value")));
+    assertTrue("false".equals(persistent.getAttribute("value")), "diagnostic markers must not persist");
   }
 }

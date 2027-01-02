@@ -14,10 +14,10 @@
  *******************************************************************************/
 package org.eclipse.m2e.polyglot;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
@@ -37,7 +37,7 @@ import org.eclipse.m2e.core.internal.lifecyclemapping.model.PluginExecutionMetad
 import org.eclipse.m2e.core.internal.lifecyclemapping.model.io.xpp3.LifecycleMappingMetadataSourceXpp3Reader;
 import org.eclipse.m2e.core.lifecyclemapping.model.PluginExecutionAction;
 import org.eclipse.m2e.core.project.configurator.MojoExecutionKey;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
@@ -67,14 +67,14 @@ public class LifecycleMappingMetadataTest {
 	public void theLifecycleGoalsOfGMavenPlusAndKotlinAreMapped() throws Exception {
 		for (String goal : List.of("addSources", "addTestSources", "generateStubs", "generateTestStubs", "compile",
 				"compileTests", "removeStubs", "removeTestStubs")) {
-			assertTrue(goal, mapped(GMAVENPLUS, "4.2.1", goal));
+			assertTrue(mapped(GMAVENPLUS, "4.2.1", goal), goal);
 		}
 		assertTrue(mapped(GMAVENPLUS, "1.5", "testCompile"));
 		assertFalse(mapped(GMAVENPLUS, "1.5", "compileTests"));
 		assertFalse(mapped(GMAVENPLUS, "4.2.1", "testCompile"));
 		assertFalse(mapped(GMAVENPLUS, "4.2.1", "execute"));
 		for (String goal : List.of("compile", "test-compile", "kapt", "test-kapt")) {
-			assertTrue(goal, mapped(KOTLIN, "2.2.21", goal));
+			assertTrue(mapped(KOTLIN, "2.2.21", goal), goal);
 		}
 		assertFalse(mapped(KOTLIN, "2.2.21", "js"));
 	}
@@ -115,14 +115,14 @@ public class LifecycleMappingMetadataTest {
 		List<String> yielding = catalogRows("yield").flatMap(fields -> Stream.of(fields).skip(1)).toList();
 		assertEquals(List.of("groovy", "kotlin", "php", "cobol", "erlang"), yielding);
 		for (LanguageBinding binding : catalog.bindingsFor(List.of(), List.of(GMAVENPLUS, KOTLIN))) {
-			assertTrue(binding.language(), binding.yieldsToPlugins());
+			assertTrue(binding.yieldsToPlugins(), binding.language());
 		}
 		for (String language : yielding) {
 			Element type = element(plugin, "content-type", "id", LanguageServerBinder.OWN_CONTENT_TYPES + language);
 			assertEquals("low", type.getAttribute("priority"));
 			String sample = catalogRows("server").filter(f -> f[1].equals(language)).findFirst().orElseThrow()[2];
 			List<String> extensions = List.of(type.getAttribute("file-extensions").split(","));
-			assertTrue(sample, extensions.contains(sample.substring(sample.lastIndexOf('.') + 1)));
+			assertTrue(extensions.contains(sample.substring(sample.lastIndexOf('.') + 1)), sample);
 			assertNotNull(element(plugin, "editorContentTypeBinding", "contentTypeId", type.getAttribute("id")));
 		}
 	}
@@ -162,7 +162,7 @@ public class LifecycleMappingMetadataTest {
 
 	private static InputStream resource(String name) {
 		InputStream stream = PolyglotProjectConfigurator.class.getResourceAsStream(name);
-		assertNotNull(name, stream);
+		assertNotNull(stream, name);
 		return stream;
 	}
 }

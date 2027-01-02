@@ -5,6 +5,6 @@ Bundle-SymbolicName: org.eclipse.m2e.polyglot.tests
 Bundle-Version: 3.0.0.qualifier
 Bundle-Vendor: Eclipse.org - m2e
 Fragment-Host: org.eclipse.m2e.polyglot
-Require-Bundle: org.junit
+Import-Package: org.junit.jupiter.api;version="[6.0.0,7.0.0)"
 Automatic-Module-Name: org.eclipse.m2e.polyglot.tests
 Bundle-RequiredExecutionEnvironment: JavaSE-21
